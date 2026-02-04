@@ -18,6 +18,14 @@ std::vector<udim> strides(std::vector<udim> const &shape) {
     // TODO: 完成函数体，根据张量形状计算张量连续存储时的步长。
     // READ: 逆向迭代器 std::vector::rbegin <https://zh.cppreference.com/w/cpp/container/vector/rbegin>
     //       使用逆向迭代器可能可以简化代码
+    udim current_stride = 1; // 最后一维步长固定为1
+    // 逆向遍历shape，从最后一维到第一维计算步长
+    auto s_it = shape.rbegin();
+    auto st_it = strides.rbegin();
+    for (; s_it != shape.rend() && st_it != strides.rend(); ++s_it, ++st_it) {
+        *st_it = current_stride;    // 给当前逆向步长赋值
+        current_stride *= *s_it;    // 计算前一维的步长 = 当前步长 × 当前维度shape
+    }
     return strides;
 }
 

@@ -12,6 +12,11 @@ int main(int argc, char **argv) {
     //       - 连续存储；
     //       的张量占用的字节数
     // int size =
+    int size = static_cast<int>(
+        std::accumulate(std::begin(shape), std::end(shape), 1.0f,
+            [](float acc, int dim) { return acc * dim; }) // 累乘每个维度
+        * sizeof(DataType) // 总元素数 × 单个元素字节数
+    );
     ASSERT(size == 602112, "4x1x3x224x224 = 602112");
     return 0;
 }

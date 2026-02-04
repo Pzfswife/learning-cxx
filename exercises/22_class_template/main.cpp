@@ -10,6 +10,10 @@ struct Tensor4D {
     Tensor4D(unsigned int const shape_[4], T const *data_) {
         unsigned int size = 1;
         // TODO: 填入正确的 shape 并计算 size
+        for(int i=0; i<4; ++i){
+            shape[i] = shape_[i];
+            size *= shape[i];
+        }
         data = new T[size];
         std::memcpy(data, data_, size * sizeof(T));
     }
@@ -28,6 +32,38 @@ struct Tensor4D {
     // 则 `this` 与 `others` 相加时，3 个形状为 `[1, 2, 1, 4]` 的子张量各自与 `others` 对应项相加。
     Tensor4D &operator+=(Tensor4D const &others) {
         // TODO: 实现单向广播的加法
+        // 计算当前张量的总元素数
+        unsigned int total_size = 1;
+        for (int i = 0; i < 4; ++i) total_size *= shape[i];
+        
+        // 遍历当前张量的每个元素，按4维坐标处理广播
+        for (unsigned int flat_idx = 0; flat_idx < total_size; ++flat_idx) {
+            // 分解当前扁平化索引为4维坐标 [d0, d1, d2, d3]
+            unsigned int coord[4];
+            unsigned int temp = flat_idx;
+            // 从最后一维（d3）到第一维（d0）分解（符合张量存储的行优先规则）
+            coord[3] = temp % shape[3]; temp /= shape[3];
+            coord[2] = temp % shape[2]; temp /= shape[2];
+            coord[1] = temp % shape[1]; temp /= shape[1];
+            coord[0] = temp % shape[0]; temp /= shape[0];
+            
+            // 计算others的有效坐标（广播核心：长度为1的维度取0）
+            unsigned int o_coord[4];
+            for (int i = 0; i < 4; ++i) {
+                o_coord[i] = (others.shape[i] == 1) ? 0 : coord[i];
+            }
+            
+            // 将others的4维坐标转换为扁平化索引
+            unsigned int o_flat_idx = 0;
+            unsigned int o_stride = 1;
+            for (int i = 3; i >= 0; --i) {
+                o_flat_idx += o_coord[i] * o_stride;
+                o_stride *= others.shape[i];
+            }
+            
+            // 执行广播加法
+            data[flat_idx] += others.data[o_flat_idx];
+        }
         return *this;
     }
 };
